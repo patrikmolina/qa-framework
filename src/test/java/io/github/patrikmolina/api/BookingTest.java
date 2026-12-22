@@ -150,18 +150,7 @@ public class BookingTest {
 
     @Test
     void updateBookingWithTokenReturnsUpdatedBooking() {
-        String token =
-                given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                        .contentType("application/json")
-                        .body("""
-                            { "username": "admin", "password": "password123" }
-                            """)
-                        .when()
-                        .post("/auth")
-                        .then()
-                        .statusCode(200)
-                        .extract().path("token");
+        String token = getAccessToken();
 
         int bookingId =
                 given()
@@ -263,18 +252,7 @@ public class BookingTest {
 
     @Test
     void deleteBookingWithTokenRemovesBooking() {
-        String token =
-                given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                        .contentType("application/json")
-                        .body("""
-                            { "username": "admin", "password": "password123" }
-                            """)
-                        .when()
-                        .post("/auth")
-                        .then()
-                        .statusCode(200)
-                        .extract().path("token");
+        String token = getAccessToken();
 
         int bookingId =
                 given()
@@ -313,5 +291,22 @@ public class BookingTest {
                 .get("/booking/{id}")
         .then()
                 .statusCode(404);
+    }
+
+    private String getAccessToken(){
+        return given()
+                .baseUri("https://restful-booker.herokuapp.com")
+                .contentType("application/json")
+                .body("""
+                {
+                 "username": "admin",
+                 "password": "password123"
+                }
+                """)
+                .when().post("/auth")
+                .then()
+                .statusCode(200)
+                .body("token", notNullValue())
+                .extract().path("token");
     }
 }
