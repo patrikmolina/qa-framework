@@ -1,11 +1,14 @@
 package io.github.patrikmolina.api;
 
+import io.github.patrikmolina.api.model.Booking;
+import io.github.patrikmolina.api.model.BookingDates;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.specification.RequestSpecification;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class BookingTest {
 
@@ -64,56 +67,38 @@ public class BookingTest {
 
     @Test
     void createBookingReturnsCreatedBooking() {
-        String requestBody = """
-                    {
-                        "firstname" : "John",
-                        "lastname" : "Bonachon",
-                        "totalprice" : 333,
-                        "depositpaid" : true,
-                        "bookingdates" : {
-                            "checkin" : "2026-11-11",
-                            "checkout" : "2026-11-21"
-                        },
-                        "additionalneeds" : "Breakfast with eggs"
-                    }
-                """;
+
+        BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
+        Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
 
         given()
                 .spec(requestSpec)
-                .body(requestBody)
+                .body(booking)
         .when()
                 .post("/booking")
         .then()
                 .statusCode(200)
                 .body("bookingid", notNullValue())
-                .body("booking.firstname", equalTo("John"));
+                .body("booking.firstname", equalTo(booking.getFirstname()));
     }
 
     @Test
     void createdBookingCanBeRetrievedById(){
-        String requestBody = """
-                    {
-                        "firstname" : "Ricardo",
-                        "lastname" : "Ruben",
-                        "totalprice" : 333,
-                        "depositpaid" : true,
-                        "bookingdates" : {
-                            "checkin" : "2026-11-11",
-                            "checkout" : "2002-11-21"
-                        },
-                        "additionalneeds" : "Breakfast with eggs"
-                    }
-                """;
+
+        BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
+        Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
+
         int bookingId =
         given()
                 .spec(requestSpec)
-                .body(requestBody)
+                .body(booking)
         .when()
                 .post("/booking")
         .then()
                 .statusCode(200)
                 .extract().path("bookingid");
 
+        Booking retrievedBooking =
         given()
                 .spec(requestSpec)
                 .pathParam("id", bookingId)
@@ -121,11 +106,15 @@ public class BookingTest {
                 .get("/booking/{id}")
         .then()
                 .statusCode(200)
-                .body("firstname", equalTo("Ricardo"))
-                .body("lastname", equalTo("Ruben"))
-                .body("bookingdates.checkin", equalTo("2026-11-11"))
-                .body("bookingdates.checkout", equalTo("2002-11-21"))
-                .body("totalprice", equalTo(333));
+                .extract().as(Booking.class);
+
+                assertEquals(booking.getFirstname(), retrievedBooking.getFirstname());
+                assertEquals(booking.getLastname(), retrievedBooking.getLastname());
+                assertEquals(booking.getAdditionalneeds(), retrievedBooking.getAdditionalneeds());
+                assertEquals(booking.getTotalprice(), retrievedBooking.getTotalprice());
+                assertEquals(booking.getDepositpaid(), retrievedBooking.getDepositpaid());
+                assertEquals(booking.getBookingdates().getCheckin(), retrievedBooking.getBookingdates().getCheckin());
+                assertEquals(booking.getBookingdates().getCheckout(), retrievedBooking.getBookingdates().getCheckout());
     }
 
     @Test
@@ -153,31 +142,24 @@ public class BookingTest {
 
         int bookingId = createBooking();
 
-        String updatedBody = """
-                                { "firstname" : "Peter2",
-                                  "lastname" : "Griffin",
-                                  "totalprice" : 6666,
-                                   "depositpaid" : true,
-                                   "bookingdates" : {
-                                                     "checkin" : "2020-02-02",
-                                                     "checkout" : "2027-02-02"
-                                                     },
-                                   "additionalneeds" : "Late checkout" }
-                                """;
+        BookingDates updateBookingDates = new BookingDates("2027-05-05","2027-05-06" );
+        Booking updateBooking = new Booking("Peter", "Grifin", 5555, true, updateBookingDates, "late checkout");
+
 
         given()
                 .spec(requestSpec)
                 .cookie("token", token)
                 .pathParam("id", bookingId)
-                .body(updatedBody)
+                .body(updateBooking)
         .when()
                 .put("/booking/{id}")
         .then()
                 .statusCode(200)
-                .body("firstname", equalTo("Peter2"))
-                .body("lastname", equalTo("Griffin"))
-                .body("bookingdates.checkin", equalTo("2020-02-02"))
-                .body("totalprice", equalTo(6666));
+                .body("firstname", equalTo(updateBooking.getFirstname()))
+                .body("lastname", equalTo(updateBooking.getLastname()))
+                .body("bookingdates.checkin", equalTo(updateBookingDates.getCheckin()))
+                .body("bookingdates.checkout", equalTo(updateBookingDates.getCheckout()))
+                .body("totalprice", equalTo(updateBooking.getTotalprice()));
     }
 
     @Test
@@ -185,22 +167,13 @@ public class BookingTest {
 
         int bookingId = createBooking();
 
-        String updatedBody = """
-                                { "firstname" : "Peter2",
-                                  "lastname" : "Griffin",
-                                  "totalprice" : 6666,
-                                   "depositpaid" : true,
-                                   "bookingdates" : {
-                                                     "checkin" : "2020-02-02",
-                                                     "checkout" : "2027-02-02"
-                                                     },
-                                   "additionalneeds" : "Late checkout" }
-                                """;
+        BookingDates updateBookingDates = new BookingDates("2027-05-05","2027-05-06" );
+        Booking updateBooking = new Booking("Peter", "Grifin", 5555, true, updateBookingDates, "late checkout");
 
         given()
                 .spec(requestSpec)
                 .pathParam("id", bookingId)
-                .body(updatedBody)
+                .body(updateBooking)
                 .when()
                 .put("/booking/{id}")
                 .then()
@@ -249,19 +222,13 @@ public class BookingTest {
     }
 
     private int createBooking(){
+
+        BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
+        Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
+
         return  given()
                 .spec(requestSpec)
-                .body("""
-                                { "firstname" : "Peter",
-                                  "lastname" : "Parker",
-                                  "totalprice" : 5555,
-                                   "depositpaid" : true,
-                                   "bookingdates" : {
-                                                     "checkin" : "2020-01-01",
-                                                     "checkout" : "2027-01-01"
-                                                     },
-                                   "additionalneeds" : "Breakfast" }
-                                """)
+                .body(booking)
                 .when()
                 .post("/booking")
                 .then()
