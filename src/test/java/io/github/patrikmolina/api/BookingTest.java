@@ -1,5 +1,7 @@
 package io.github.patrikmolina.api;
 
+import io.github.patrikmolina.api.model.Booking;
+import io.github.patrikmolina.api.model.BookingDates;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
@@ -64,29 +66,19 @@ public class BookingTest {
 
     @Test
     void createBookingReturnsCreatedBooking() {
-        String requestBody = """
-                    {
-                        "firstname" : "John",
-                        "lastname" : "Bonachon",
-                        "totalprice" : 333,
-                        "depositpaid" : true,
-                        "bookingdates" : {
-                            "checkin" : "2026-11-11",
-                            "checkout" : "2026-11-21"
-                        },
-                        "additionalneeds" : "Breakfast with eggs"
-                    }
-                """;
+
+        BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
+        Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
 
         given()
                 .spec(requestSpec)
-                .body(requestBody)
+                .body(booking)
         .when()
                 .post("/booking")
         .then()
                 .statusCode(200)
                 .body("bookingid", notNullValue())
-                .body("booking.firstname", equalTo("John"));
+                .body("booking.firstname", equalTo(booking.getFirstname()));
     }
 
     @Test
