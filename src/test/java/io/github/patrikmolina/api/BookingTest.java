@@ -4,14 +4,20 @@ import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
-
+import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.specification.RequestSpecification;
 
 public class BookingTest {
 
+    private static final RequestSpecification requestSpec = new RequestSpecBuilder()
+                .setBaseUri("https://restful-booker.herokuapp.com")
+                .setContentType("application/json")
+                .setAccept("application/json")
+                .build();
     @Test
     void listBookingsReturnsNonEmptyList() {
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
+                .spec(requestSpec)
         .when()
                 .get("/booking")
         .then()
@@ -24,17 +30,17 @@ public class BookingTest {
 
         int bookingId =
                 given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                .when()
+                        .spec(requestSpec)
+                        .when()
                         .get("/booking")
                 .then()
                         .statusCode(200)
                         .extract().path("[0].bookingid");
 
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
+                .spec(requestSpec)
                 .pathParam("id", bookingId)
-                .accept("application/json")
+
         .when()
                 .get("/booking/{id}")
         .then()
@@ -46,8 +52,7 @@ public class BookingTest {
     @Test
     void filterBookingByUnknownNameReturnsEmptyList(){
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .accept("application/json")
+                .spec(requestSpec)
                 .queryParam("firstname", "ricardoruben")
         .when()
                 .get("/booking")
@@ -74,9 +79,7 @@ public class BookingTest {
                 """;
 
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .contentType("application/json")
-                .accept("application/json")
+                .spec(requestSpec)
                 .body(requestBody)
         .when()
                 .post("/booking")
@@ -103,9 +106,7 @@ public class BookingTest {
                 """;
         int bookingId =
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .contentType("application/json")
-                .accept("application/json")
+                .spec(requestSpec)
                 .body(requestBody)
         .when()
                 .post("/booking")
@@ -114,8 +115,7 @@ public class BookingTest {
                 .extract().path("bookingid");
 
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .accept("application/json")
+                .spec(requestSpec)
                 .pathParam("id", bookingId)
         .when()
                 .get("/booking/{id}")
@@ -138,8 +138,7 @@ public class BookingTest {
                 """;
 
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .contentType("application/json")
+                .spec(requestSpec)
                 .body(credentials)
         .when().post("/auth")
         .then()
@@ -150,39 +149,9 @@ public class BookingTest {
 
     @Test
     void updateBookingWithTokenReturnsUpdatedBooking() {
-        String token =
-                given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                        .contentType("application/json")
-                        .body("""
-                            { "username": "admin", "password": "password123" }
-                            """)
-                        .when()
-                        .post("/auth")
-                        .then()
-                        .statusCode(200)
-                        .extract().path("token");
+        String token = getAccessToken();
 
-        int bookingId =
-                given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                        .contentType("application/json")
-                        .body("""
-                                { "firstname" : "Peter",
-                                  "lastname" : "Parker",
-                                  "totalprice" : 5555,
-                                   "depositpaid" : true,
-                                   "bookingdates" : {
-                                                     "checkin" : "2020-01-01",
-                                                     "checkout" : "2027-01-01"
-                                                     },
-                                   "additionalneeds" : "Breakfast" }
-                                """)
-                .when()
-                        .post("/booking")
-                .then()
-                        .statusCode(200)
-                        .extract().path("bookingid");
+        int bookingId = createBooking();
 
         String updatedBody = """
                                 { "firstname" : "Peter2",
@@ -197,9 +166,7 @@ public class BookingTest {
                                 """;
 
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .contentType("application/json")
-                .accept("application/json")
+                .spec(requestSpec)
                 .cookie("token", token)
                 .pathParam("id", bookingId)
                 .body(updatedBody)
@@ -216,26 +183,7 @@ public class BookingTest {
     @Test
     void updateBookingWithoutTokenReturnsForbidden() {
 
-        int bookingId =
-                given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                        .contentType("application/json")
-                        .body("""
-                                { "firstname" : "Peter",
-                                  "lastname" : "Parker",
-                                  "totalprice" : 5555,
-                                   "depositpaid" : true,
-                                   "bookingdates" : {
-                                                     "checkin" : "2020-01-01",
-                                                     "checkout" : "2027-01-01"
-                                                     },
-                                   "additionalneeds" : "Breakfast" }
-                                """)
-                        .when()
-                        .post("/booking")
-                        .then()
-                        .statusCode(200)
-                        .extract().path("bookingid");
+        int bookingId = createBooking();
 
         String updatedBody = """
                                 { "firstname" : "Peter2",
@@ -250,9 +198,7 @@ public class BookingTest {
                                 """;
 
         given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .contentType("application/json")
-                .accept("application/json")
+                .spec(requestSpec)
                 .pathParam("id", bookingId)
                 .body(updatedBody)
                 .when()
@@ -263,24 +209,49 @@ public class BookingTest {
 
     @Test
     void deleteBookingWithTokenRemovesBooking() {
-        String token =
-                given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                        .contentType("application/json")
-                        .body("""
-                            { "username": "admin", "password": "password123" }
-                            """)
-                        .when()
-                        .post("/auth")
-                        .then()
-                        .statusCode(200)
-                        .extract().path("token");
+        String token = getAccessToken();
 
-        int bookingId =
-                given()
-                        .baseUri("https://restful-booker.herokuapp.com")
-                        .contentType("application/json")
-                        .body("""
+        int bookingId = createBooking();
+
+
+        given()
+                .spec(requestSpec)
+                .cookie("token", token)
+                .pathParam("id", bookingId)
+        .when()
+                .delete("/booking/{id}")
+        .then()
+                .statusCode(201);
+
+        given()
+                .spec(requestSpec)
+                .pathParam("id",bookingId)
+        .when()
+                .get("/booking/{id}")
+        .then()
+                .statusCode(404);
+    }
+
+    private String getAccessToken(){
+        return given()
+                .spec(requestSpec)
+                .body("""
+                {
+                 "username": "admin",
+                 "password": "password123"
+                }
+                """)
+                .when().post("/auth")
+                .then()
+                .statusCode(200)
+                .body("token", notNullValue())
+                .extract().path("token");
+    }
+
+    private int createBooking(){
+        return  given()
+                .spec(requestSpec)
+                .body("""
                                 { "firstname" : "Peter",
                                   "lastname" : "Parker",
                                   "totalprice" : 5555,
@@ -291,27 +262,10 @@ public class BookingTest {
                                                      },
                                    "additionalneeds" : "Breakfast" }
                                 """)
-                        .when()
-                        .post("/booking")
-                        .then()
-                        .statusCode(200)
-                        .extract().path("bookingid");
-
-        given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .cookie("token", token)
-                .pathParam("id", bookingId)
-        .when()
-                .delete("/booking/{id}")
-        .then()
-                .statusCode(201);
-
-        given()
-                .baseUri("https://restful-booker.herokuapp.com")
-                .pathParam("id",bookingId)
-        .when()
-                .get("/booking/{id}")
-        .then()
-                .statusCode(404);
+                .when()
+                .post("/booking")
+                .then()
+                .statusCode(200)
+                .extract().path("bookingid");
     }
 }
