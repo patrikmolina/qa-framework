@@ -9,6 +9,7 @@ import static org.hamcrest.Matchers.*;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.specification.RequestSpecification;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.util.Map;
 
 public class BookingTest {
 
@@ -88,15 +89,7 @@ public class BookingTest {
         BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
         Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
 
-        int bookingId =
-        given()
-                .spec(requestSpec)
-                .body(booking)
-        .when()
-                .post("/booking")
-        .then()
-                .statusCode(200)
-                .extract().path("bookingid");
+        int bookingId = createBooking(booking);
 
         Booking retrievedBooking =
         given()
@@ -205,6 +198,34 @@ public class BookingTest {
                 .statusCode(404);
     }
 
+    @Test
+    void partialUpdateBookingChangesOnlySentFields(){
+        String token = getAccessToken();
+        BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
+        Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
+        int bookingId = createBooking(booking);
+
+        Map<String, Object> changes = Map.of(
+                "firstname", "Lorenzo",
+                "depositpaid", true
+        );
+
+        given()
+                .spec(requestSpec)
+                .cookie("token", token)
+                .pathParam("id", bookingId)
+                .body(changes)
+                .when()
+                .patch("/booking/{id}")
+                .then()
+                .statusCode(200)
+                .body("firstname", equalTo(changes.get("firstname")))
+                .body("depositpaid", equalTo(changes.get("depositpaid")))
+                .body("lastname", equalTo(booking.getLastname()))
+                .body("bookingdates.checkin", equalTo(bookingDates.getCheckin()))
+                .body("bookingdates.checkout", equalTo(bookingDates.getCheckout()));
+    }
+
     private String getAccessToken(){
         return given()
                 .spec(requestSpec)
@@ -221,12 +242,8 @@ public class BookingTest {
                 .extract().path("token");
     }
 
-    private int createBooking(){
-
-        BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
-        Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
-
-        return  given()
+    private int createBooking(Booking booking){
+        return given()
                 .spec(requestSpec)
                 .body(booking)
                 .when()
@@ -234,5 +251,13 @@ public class BookingTest {
                 .then()
                 .statusCode(200)
                 .extract().path("bookingid");
+    }
+
+    private int createBooking(){
+
+        BookingDates bookingDates = new BookingDates("2027-11-11", "2027-11-20");
+        Booking booking = new Booking("John", "Bonachon", 444, false, bookingDates, "breakfast with eggs");
+
+        return createBooking(booking);
     }
 }
