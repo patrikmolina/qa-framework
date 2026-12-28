@@ -10,6 +10,8 @@ import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.specification.RequestSpecification;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.Map;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 public class BookingTest {
 
@@ -129,12 +131,21 @@ public class BookingTest {
 
     }
 
-    @Test
-    void loginWithInvalidPasswordDoesNotReturnToken() {
-        String credentials = """
-            { "username": "admin", "password": "wrong" }
-            """;
 
+
+    @ParameterizedTest
+    @CsvSource({
+        "admin, wrong",
+        "unknown, password123",
+        " '' , '' ",
+        "admin, '' ",
+        " '' , password123"
+    })
+    void loginWithInvalidCredentialsDoesNotReturnToken(String username, String password) {
+        Map<String, Object> credentials = Map.of(
+                "username", username,
+                "password", password
+        );
         given()
                 .spec(requestSpec)
                 .body(credentials)
