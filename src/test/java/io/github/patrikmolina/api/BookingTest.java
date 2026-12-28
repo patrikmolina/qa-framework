@@ -130,6 +130,23 @@ public class BookingTest {
     }
 
     @Test
+    void loginWithInvalidPasswordDoesNotReturnToken() {
+        String credentials = """
+            { "username": "admin", "password": "wrong" }
+            """;
+
+        given()
+                .spec(requestSpec)
+                .body(credentials)
+                .when()
+                .post("/auth")
+                .then()
+                .statusCode(200) // API issue: should be 401
+                .body("reason", equalTo("Bad credentials"))
+                .body("token", nullValue());
+    }
+
+    @Test
     void updateBookingWithTokenReturnsUpdatedBooking() {
         String token = getAccessToken();
 
@@ -235,7 +252,8 @@ public class BookingTest {
                  "password": "password123"
                 }
                 """)
-                .when().post("/auth")
+                .when()
+                .post("/auth")
                 .then()
                 .statusCode(200)
                 .body("token", notNullValue())
