@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 
 public class BookingTest {
 
@@ -130,8 +131,6 @@ public class BookingTest {
                 .body("token", notNullValue());
 
     }
-
-
 
     @ParameterizedTest
     @CsvSource({
@@ -252,6 +251,20 @@ public class BookingTest {
                 .body("lastname", equalTo(booking.getLastname()))
                 .body("bookingdates.checkin", equalTo(bookingDates.getCheckin()))
                 .body("bookingdates.checkout", equalTo(bookingDates.getCheckout()));
+    }
+
+    @Test
+    void getBookingMatchesSchema() {
+        int bookingId = createBooking();
+
+        given()
+                .spec(requestSpec)
+                .pathParam("id", bookingId)
+                .when()
+                .get("/booking/{id}")
+                .then()
+                .statusCode(200)
+                .body(matchesJsonSchemaInClasspath("schemas/booking-schema.json"));
     }
 
     private String getAccessToken(){
